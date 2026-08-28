@@ -199,8 +199,17 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                   <XAxis dataKey="month" stroke="#94a3b8" fontSize={11} />
                   <YAxis stroke="#94a3b8" fontSize={11} tickFormatter={v => `RD$ ${(v / 1000)}k`} />
                   <Tooltip
-                    contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '0.75rem', fontSize: '12px' }}
-                    formatter={(v: any) => formatDOP(v)}
+                    contentStyle={{
+                      backgroundColor: '#090d16',
+                      borderColor: 'rgba(255, 255, 255, 0.15)',
+                      borderRadius: '0.85rem',
+                      padding: '8px 12px',
+                      boxShadow: '0 10px 25px -5px rgba(0,0,0,0.6)',
+                      color: '#ffffff',
+                    }}
+                    itemStyle={{ color: '#ffffff', fontSize: '12px', fontWeight: 600 }}
+                    labelStyle={{ color: '#94a3b8', fontSize: '11px', fontWeight: 500, marginBottom: '2px' }}
+                    formatter={(v: any) => [formatDOP(v), '']}
                   />
                   <Bar dataKey="Ventas" fill="#10b981" radius={[4, 4, 0, 0]} />
                   <Bar dataKey="Gastos" fill="#f59e0b" radius={[4, 4, 0, 0]} />
@@ -236,8 +245,17 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                       ))}
                     </Pie>
                     <Tooltip
-                      contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '0.75rem', fontSize: '12px' }}
-                      formatter={(v: any) => formatDOP(v)}
+                      contentStyle={{
+                        backgroundColor: '#090d16',
+                        borderColor: 'rgba(255, 255, 255, 0.15)',
+                        borderRadius: '0.85rem',
+                        padding: '8px 12px',
+                        boxShadow: '0 10px 25px -5px rgba(0,0,0,0.6)',
+                        color: '#ffffff',
+                      }}
+                      itemStyle={{ color: '#ffffff', fontSize: '12px', fontWeight: 600 }}
+                      labelStyle={{ color: '#94a3b8', fontSize: '11px', fontWeight: 500, marginBottom: '2px' }}
+                      formatter={(v: any, name: string) => [formatDOP(v), name]}
                     />
                   </PieChart>
                 </ResponsiveContainer>
