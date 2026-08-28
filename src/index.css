@@ -8,24 +8,61 @@
     background-color: #030712;
     color: #f8fafc;
   }
+
+  /* Global smooth border baseline - softens all harsh borders across the entire app */
+  *, ::before, ::after {
+    border-color: rgba(255, 255, 255, 0.05);
+  }
+}
+
+/* Global ultra-smooth dark theme overrides - removes all harsh white/light-gray outlines */
+.border-slate-800,
+.border-slate-700,
+.border-slate-600,
+.border-slate-900,
+.border {
+  border-color: rgba(255, 255, 255, 0.05) !important;
+}
+
+/* Smooth dark cards & containers */
+.bg-slate-900,
+.bg-slate-900\/90,
+.bg-slate-900\/80,
+.bg-slate-900\/60,
+.bg-slate-950,
+.bg-slate-950\/80,
+.bg-slate-950\/60,
+.bg-slate-950\/40 {
+  border-color: rgba(255, 255, 255, 0.05) !important;
+}
+
+/* Form inputs: subtle border with smooth transition */
+input, select, textarea {
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  background-color: #090e1a !important;
+}
+
+input:focus, select:focus, textarea:focus {
+  border-color: rgba(56, 189, 248, 0.5) !important;
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.2) !important;
 }
 
 /* Modern Smooth Glass & Card Utilities */
 .glass-card {
   background-color: rgba(15, 23, 42, 0.65);
   backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.4), inset 0 1px 0 0 rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.4), inset 0 1px 0 0 rgba(255, 255, 255, 0.02);
 }
 
 .glass-panel {
   background-color: rgba(3, 7, 18, 0.85);
   backdrop-filter: blur(20px);
-  border-color: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.05) !important;
 }
 
 .subtle-border {
-  border-color: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.05) !important;
 }
 
 /* Custom smooth dark scrollbars */
@@ -39,12 +76,12 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.1);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.2);
 }
 
 @keyframes fadeIn {
