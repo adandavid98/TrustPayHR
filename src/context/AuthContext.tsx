@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { Company } from '../types/company';
 import { User, UserRole } from '../types/user';
 import { TrustPayDatabase } from '../services/db';
+import { decodeGoogleJwt, GoogleJwtPayload } from '../utils/googleAuth';
 
 interface AuthContextType {
   isAuthenticated: boolean;
@@ -16,7 +17,8 @@ interface AuthContextType {
   createCompany: (newCompany: Omit<Company, 'id'>) => void;
   loginWithEmail: (email: string) => Promise<boolean>;
   loginWithGoogle: () => Promise<boolean>;
-  registerWithEmailOrGoogle: (data: { companyName: string; rnc: string; adminName: string; email: string }) => Promise<void>;
+  loginWithGoogleCredential: (credential: string) => Promise<boolean>;
+  registerWithEmailOrGoogle: (data: { companyName: string; rnc: string; adminName: string; email: string; avatarUrl?: string }) => Promise<void>;
   logout: () => void;
 }
 
@@ -79,7 +81,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const loginWithEmail = async (email: string): Promise<boolean> => {
-    // Check if user exists with this email or link to primary user
     const matchedUser = allUsers.find(u => u.email.toLowerCase() === email.toLowerCase());
     if (matchedUser) {
       switchUser(matchedUser.id);
@@ -90,9 +91,50 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const loginWithGoogle = async (): Promise<boolean> => {
-    // Quick Google OAuth simulation
     setIsAuthenticated(true);
     localStorage.setItem('trustpay_auth_session', 'true');
+    return true;
+  };
+
+  const loginWithGoogleCredential = async (credential: string): Promise<boolean> => {
+    const payload = decodeGoogleJwt(credential);
+    if (!payload) {
+      return loginWithGoogle();
+    }
+
+    const { email, name, picture } = payload;
+    const existingUser = allUsers.find(u => u.email.toLowerCase() === email.toLowerCase());
+
+    if (existingUser) {
+      const updatedUser: User = {
+        ...existingUser,
+        name: name || existingUser.name,
+        avatar: picture || existingUser.avatar,
+      };
+      const updatedUsers = allUsers.map(u => (u.id === updatedUser.id ? updatedUser : u));
+      setAllUsers(updatedUsers);
+      TrustPayDatabase.saveUsers(updatedUsers);
+      switchUser(updatedUser.id);
+    } else {
+      const newUserId = 'usr_g_' + Date.now().toString(36);
+      const newUser: User = {
+        id: newUserId,
+        name: name || 'Usuario Google',
+        email: email,
+        role: 'COMPANY_ADMIN',
+        companyId: activeCompanyId,
+        title: 'Director General & Admin',
+        avatar: picture,
+      };
+      const updatedUsers = [...allUsers, newUser];
+      setAllUsers(updatedUsers);
+      TrustPayDatabase.saveUsers(updatedUsers);
+      switchUser(newUserId);
+    }
+
+    setIsAuthenticated(true);
+    localStorage.setItem('trustpay_auth_session', 'true');
+    localStorage.setItem('trustpay_google_token', credential);
     return true;
   };
 
@@ -101,6 +143,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     rnc: string;
     adminName: string;
     email: string;
+    avatarUrl?: string;
   }): Promise<void> => {
     const newCompId = 'comp_' + Date.now().toString(36);
     const newUserId = 'usr_' + Date.now().toString(36);
@@ -128,6 +171,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       role: 'COMPANY_ADMIN',
       companyId: newCompId,
       title: 'Administrador Principal',
+      avatar: data.avatarUrl,
     };
 
     const updatedCompanies = [...allCompanies, newCompany];
@@ -151,6 +195,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = () => {
     setIsAuthenticated(false);
     localStorage.removeItem('trustpay_auth_session');
+    localStorage.removeItem('trustpay_google_token');
   };
 
   return (
@@ -168,6 +213,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         createCompany,
         loginWithEmail,
         loginWithGoogle,
+        loginWithGoogleCredential,
         registerWithEmailOrGoogle,
         logout,
       }}

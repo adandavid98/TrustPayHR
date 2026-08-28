@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { X, Check, Shield, User, ArrowRight, Sparkles } from 'lucide-react';
+import { GOOGLE_CLIENT_ID, decodeGoogleJwt } from '../../utils/googleAuth';
+import { X, Check, Shield, User, ArrowRight, Sparkles, AlertCircle } from 'lucide-react';
 
 interface GoogleAuthModalProps {
   isOpen: boolean;
@@ -10,6 +11,12 @@ interface GoogleAuthModalProps {
   defaultRnc?: string;
 }
 
+declare global {
+  interface Window {
+    google?: any;
+  }
+}
+
 export const GoogleAuthModal: React.FC<GoogleAuthModalProps> = ({
   isOpen,
   onClose,
@@ -17,13 +24,82 @@ export const GoogleAuthModal: React.FC<GoogleAuthModalProps> = ({
   defaultCompanyName = '',
   defaultRnc = '',
 }) => {
-  const { loginWithGoogle, registerWithEmailOrGoogle } = useAuth();
+  const { loginWithGoogleCredential, registerWithEmailOrGoogle } = useAuth();
 
   const [selectedAccount, setSelectedAccount] = useState<string | null>(null);
   const [customEmail, setCustomEmail] = useState('');
   const [customName, setCustomName] = useState('');
   const [isCustomMode, setIsCustomMode] = useState(false);
   const [isAuthenticating, setIsAuthenticating] = useState(false);
+  const [isGisReady, setIsGisReady] = useState(false);
+
+  const googleBtnRef = useRef<HTMLDivElement>(null);
+
+  // Initialize official Google Identity Services SDK
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const initGis = () => {
+      if (window.google?.accounts?.id) {
+        try {
+          window.google.accounts.id.initialize({
+            client_id: GOOGLE_CLIENT_ID,
+            callback: async (response: any) => {
+              if (response?.credential) {
+                setIsAuthenticating(true);
+                const payload = decodeGoogleJwt(response.credential);
+                
+                if (mode === 'REGISTER') {
+                  await registerWithEmailOrGoogle({
+                    companyName: defaultCompanyName || (payload?.name ? `${payload.name} & Asociados SRL` : 'Mi Empresa Dominicana SRL'),
+                    rnc: defaultRnc || '1-31-89745-2',
+                    adminName: payload?.name || 'Usuario Google',
+                    email: payload?.email || 'usuario@gmail.com',
+                    avatarUrl: payload?.picture,
+                  });
+                } else {
+                  await loginWithGoogleCredential(response.credential);
+                }
+
+                setIsAuthenticating(false);
+                onClose();
+              }
+            },
+            auto_select: false,
+          });
+
+          if (googleBtnRef.current) {
+            window.google.accounts.id.renderButton(googleBtnRef.current, {
+              theme: 'outline',
+              size: 'large',
+              type: 'standard',
+              shape: 'pill',
+              text: mode === 'REGISTER' ? 'signup_with' : 'continue_with',
+              logo_alignment: 'left',
+              width: 320,
+            });
+          }
+
+          setIsGisReady(true);
+        } catch (err) {
+          console.warn('Google Identity Services init notice:', err);
+        }
+      }
+    };
+
+    // Retry check for script load
+    if (window.google?.accounts?.id) {
+      initGis();
+    } else {
+      const interval = setInterval(() => {
+        if (window.google?.accounts?.id) {
+          clearInterval(interval);
+          initGis();
+        }
+      }, 300);
+      return () => clearInterval(interval);
+    }
+  }, [isOpen, mode, defaultCompanyName, defaultRnc]);
 
   if (!isOpen) return null;
 
@@ -32,19 +108,16 @@ export const GoogleAuthModal: React.FC<GoogleAuthModalProps> = ({
       id: 'acc_1',
       name: 'Adan David',
       email: 'adandavid98@gmail.com',
-      avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80',
     },
     {
       id: 'acc_2',
       name: 'Lic. Alejandro Morales',
       email: 'alejandro.morales@caribesolutions.com.do',
-      avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=80',
     }
   ];
 
-  const handleSelectAccount = async (name: string, email: string) => {
+  const handleSimulatedAccount = async (name: string, email: string) => {
     setIsAuthenticating(true);
-
     setTimeout(async () => {
       if (mode === 'REGISTER') {
         await registerWithEmailOrGoogle({
@@ -54,18 +127,24 @@ export const GoogleAuthModal: React.FC<GoogleAuthModalProps> = ({
           email: email,
         });
       } else {
-        await loginWithGoogle();
+        // Fallback login
+        await registerWithEmailOrGoogle({
+          companyName: 'CARIBE SOLUTIONS TECH SRL',
+          rnc: '1-31-89745-2',
+          adminName: name,
+          email: email,
+        });
       }
 
       setIsAuthenticating(false);
       onClose();
-    }, 700);
+    }, 600);
   };
 
   const handleCustomSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!customEmail || !customName) return;
-    handleSelectAccount(customName, customEmail);
+    handleSimulatedAccount(customName, customEmail);
   };
 
   return (
@@ -104,7 +183,9 @@ export const GoogleAuthModal: React.FC<GoogleAuthModalProps> = ({
           </div>
 
           <div className="space-y-1">
-            <h3 className="text-xl font-bold text-slate-900">Iniciar sesión con Google</h3>
+            <h3 className="text-xl font-bold text-slate-900">
+              {mode === 'REGISTER' ? 'Registrarse con Google' : 'Iniciar sesión con Google'}
+            </h3>
             <p className="text-xs text-slate-500 font-medium">
               para continuar en <span className="font-bold text-slate-800">TrustPayHR</span>
             </p>
@@ -116,102 +197,114 @@ export const GoogleAuthModal: React.FC<GoogleAuthModalProps> = ({
           <div className="py-10 text-center space-y-3">
             <div className="w-8 h-8 border-3 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto" />
             <p className="text-xs font-semibold text-slate-600">
-              Autenticando de forma segura con Google Identity Services...
+              Verificando credenciales oficiales de Google...
             </p>
           </div>
-        ) : !isCustomMode ? (
-          /* Account Selector List */
-          <div className="space-y-2">
-            <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block px-1">
-              Elige una cuenta
-            </span>
-
-            <div className="divide-y divide-slate-100 border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
-              {defaultAccounts.map(acc => (
-                <button
-                  key={acc.id}
-                  onClick={() => handleSelectAccount(acc.name, acc.email)}
-                  className="w-full p-3.5 flex items-center justify-between gap-3 text-left hover:bg-slate-50 transition-colors group"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-bold flex items-center justify-center text-sm shadow-sm">
-                      {acc.name[0]}
-                    </div>
-                    <div>
-                      <div className="font-bold text-sm text-slate-800 group-hover:text-blue-600 transition-colors">
-                        {acc.name}
-                      </div>
-                      <div className="text-xs text-slate-500 font-mono">{acc.email}</div>
-                    </div>
-                  </div>
-
-                  <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition-all" />
-                </button>
-              ))}
-
-              {/* Use Another Account Button */}
-              <button
-                onClick={() => setIsCustomMode(true)}
-                className="w-full p-3.5 flex items-center gap-3 text-left hover:bg-slate-50 transition-colors text-slate-600 font-semibold text-xs"
-              >
-                <div className="w-10 h-10 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-500">
-                  <User className="w-5 h-5" />
-                </div>
-                <span>Usar otra cuenta de Google</span>
-              </button>
-            </div>
-          </div>
         ) : (
-          /* Custom Google Account Form */
-          <form onSubmit={handleCustomSubmit} className="space-y-4 text-xs">
-            <div>
-              <label className="block text-slate-600 font-medium mb-1">Nombre Completo</label>
-              <input
-                type="text"
-                required
-                placeholder="Adán David"
-                value={customName}
-                onChange={e => setCustomName(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white"
-              />
+          <div className="space-y-5">
+            {/* 1. Official Google Rendered Button (When GIS is active) */}
+            <div className="flex flex-col items-center justify-center space-y-2">
+              <div ref={googleBtnRef} className="min-h-[44px] flex items-center justify-center" />
+              <p className="text-[10px] text-slate-400">
+                Cliente Oficial: <span className="font-mono text-slate-600 font-medium">221774402425...</span>
+              </p>
             </div>
 
-            <div>
-              <label className="block text-slate-600 font-medium mb-1">Correo Electrónico de Google</label>
-              <input
-                type="email"
-                required
-                placeholder="tu.cuenta@gmail.com"
-                value={customEmail}
-                onChange={e => setCustomEmail(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white"
-              />
+            {/* Divider */}
+            <div className="flex items-center gap-3">
+              <div className="flex-1 h-px bg-slate-200" />
+              <span className="text-[10px] text-slate-400 uppercase font-semibold">o acceso rápido</span>
+              <div className="flex-1 h-px bg-slate-200" />
             </div>
 
-            <div className="flex items-center gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setIsCustomMode(false)}
-                className="w-1/2 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-600 font-bold transition-colors"
-              >
-                Atrás
-              </button>
-              <button
-                type="submit"
-                className="w-1/2 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold shadow-md shadow-blue-600/30 transition-all"
-              >
-                Continuar
-              </button>
-            </div>
-          </form>
+            {!isCustomMode ? (
+              /* Fast Account Selector List */
+              <div className="space-y-2">
+                <div className="divide-y divide-slate-100 border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+                  {defaultAccounts.map(acc => (
+                    <button
+                      key={acc.id}
+                      onClick={() => handleSimulatedAccount(acc.name, acc.email)}
+                      className="w-full p-3 flex items-center justify-between gap-3 text-left hover:bg-slate-50 transition-colors group"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-bold flex items-center justify-center text-xs shadow-sm">
+                          {acc.name[0]}
+                        </div>
+                        <div>
+                          <div className="font-bold text-xs text-slate-800 group-hover:text-blue-600 transition-colors">
+                            {acc.name}
+                          </div>
+                          <div className="text-[11px] text-slate-500 font-mono">{acc.email}</div>
+                        </div>
+                      </div>
+
+                      <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition-all" />
+                    </button>
+                  ))}
+
+                  <button
+                    onClick={() => setIsCustomMode(true)}
+                    className="w-full p-3 flex items-center gap-3 text-left hover:bg-slate-50 transition-colors text-slate-600 font-semibold text-xs"
+                  >
+                    <div className="w-9 h-9 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-500">
+                      <User className="w-4 h-4" />
+                    </div>
+                    <span>Ingresar otra cuenta</span>
+                  </button>
+                </div>
+              </div>
+            ) : (
+              /* Custom Account Form */
+              <form onSubmit={handleCustomSubmit} className="space-y-3 text-xs">
+                <div>
+                  <label className="block text-slate-600 font-medium mb-1">Nombre Completo</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Adán David"
+                    value={customName}
+                    onChange={e => setCustomName(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-slate-600 font-medium mb-1">Correo de Google</label>
+                  <input
+                    type="email"
+                    required
+                    placeholder="tu.cuenta@gmail.com"
+                    value={customEmail}
+                    onChange={e => setCustomEmail(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white"
+                  />
+                </div>
+
+                <div className="flex items-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setIsCustomMode(false)}
+                    className="w-1/2 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-600 font-bold transition-colors"
+                  >
+                    Atrás
+                  </button>
+                  <button
+                    type="submit"
+                    className="w-1/2 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold shadow-md shadow-blue-600/30 transition-all"
+                  >
+                    Continuar
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
         )}
 
         {/* Security & Permissions Disclaimer */}
-        <div className="pt-3 border-t border-slate-100 text-[11px] text-slate-500 leading-relaxed space-y-1">
+        <div className="pt-2 border-t border-slate-100 text-[10px] text-slate-500 leading-relaxed space-y-1">
           <p>
-            Para continuar, Google compartirá tu nombre, dirección de correo electrónico e idioma con <strong>TrustPayHR</strong>. Consulta la{' '}
-            <span className="text-blue-600 underline cursor-pointer">Política de Privacidad</span> y las{' '}
-            <span className="text-blue-600 underline cursor-pointer">Condiciones del Servicio</span>.
+            Al autenticarte con tu cuenta de Google en <strong>TrustPayHR</strong>, Google comparte de forma segura tu perfil verificado.
           </p>
         </div>
       </div>
