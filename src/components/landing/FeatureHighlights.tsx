@@ -59,16 +59,16 @@ export const FeatureHighlights: React.FC = () => {
   ];
 
   return (
-    <section id="funciones" className="py-16 sm:py-24 border-t border-slate-800/80 bg-slate-950">
+    <section id="funciones" className="py-16 sm:py-24 border-t border-white/[0.06] bg-slate-950/80">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-12">
         <div className="text-center space-y-3 max-w-3xl mx-auto">
-          <span className="text-xs font-bold text-brand-400 uppercase tracking-wider">
+          <span className="text-xs font-bold text-sky-400 uppercase tracking-wider">
             Funcionalidades Diseñadas para RD
           </span>
           <h2 className="text-2xl sm:text-4xl font-extrabold text-white">
             Todo lo que tu empresa o firma contable necesita en una sola suite
           </h2>
-          <p className="text-xs sm:text-sm text-slate-400">
+          <p className="text-xs sm:text-sm text-slate-400 font-normal">
             Sin instalaciones complejas, sin límites de usuarios y con total apego a la normativa dominicana.
           </p>
         </div>
@@ -79,20 +79,20 @@ export const FeatureHighlights: React.FC = () => {
             return (
               <div
                 key={i}
-                className="bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-3xl p-6 space-y-4 transition-all hover:shadow-xl hover:-translate-y-1 flex flex-col justify-between"
+                className="glass-card rounded-3xl p-6 space-y-4 transition-all duration-300 hover:border-white/[0.12] hover:-translate-y-1 flex flex-col justify-between"
               >
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <div className={`w-12 h-12 rounded-2xl bg-gradient-to-tr ${f.color} flex items-center justify-center text-white shadow-lg`}>
+                    <div className={`w-12 h-12 rounded-2xl bg-gradient-to-tr ${f.color} flex items-center justify-center text-white shadow-md`}>
                       <Icon className="w-6 h-6" />
                     </div>
-                    <span className="px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 text-[10px] font-bold border border-slate-700 font-mono">
+                    <span className="px-2.5 py-1 rounded-full bg-slate-800/80 text-slate-300 text-[10px] font-bold border border-white/[0.08] font-mono">
                       {f.badge}
                     </span>
                   </div>
 
                   <h3 className="text-base font-bold text-slate-100">{f.title}</h3>
-                  <p className="text-xs text-slate-400 leading-relaxed">{f.desc}</p>
+                  <p className="text-xs text-slate-400 leading-relaxed font-normal">{f.desc}</p>
                 </div>
               </div>
             );

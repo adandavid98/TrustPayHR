@@ -27,30 +27,43 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
 
   return (
     <div className={`flex items-center gap-2.5 sm:gap-3 ${className}`}>
-      {/* 3-Layer Blue Stacked Emblem */}
+      {/* Smooth 3-Layer Blue Emblem (Matching Tab Favicon) */}
       <div
-        className={`${iconSizes[size]} rounded-xl bg-gradient-to-br from-slate-900 to-slate-950 border border-sky-500/30 flex items-center justify-center p-1.5 shadow-lg shadow-sky-500/20 relative group shrink-0`}
+        className={`${iconSizes[size]} rounded-xl bg-slate-900/80 border border-sky-500/20 flex items-center justify-center p-1.5 shadow-md shadow-sky-500/10 relative group shrink-0 backdrop-blur-sm`}
       >
-        <div className="absolute inset-0 bg-sky-500/10 rounded-xl blur-sm group-hover:bg-sky-500/20 transition-all" />
         <svg
           viewBox="0 0 24 24"
           fill="none"
-          stroke="currentColor"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="w-full h-full text-sky-400 drop-shadow-[0_0_8px_rgba(56,189,248,0.6)]"
+          xmlns="http://www.w3.org/2000/svg"
+          className="w-full h-full drop-shadow-[0_2px_8px_rgba(14,165,233,0.35)]"
         >
-          {/* Top Layer */}
-          <polygon points="12 2 2 7 12 12 22 7 12 2" fill="url(#blue-grad-1)" stroke="#38bdf8" />
-          {/* Middle Layer */}
-          <path d="M2 12l10 5 10-5" stroke="#0284c7" strokeWidth="2.4" />
-          {/* Bottom Layer */}
-          <path d="M2 17l10 5 10-5" stroke="#0369a1" strokeWidth="2.4" />
+          {/* Top Layer Plate */}
+          <path
+            d="M12 3L2 8L12 13L22 8L12 3Z"
+            fill="url(#logo-grad-top)"
+          />
+          {/* Middle Layer Plate */}
+          <path
+            d="M2 12L12 17L22 12L20 10.8L12 14.8L4 10.8L2 12Z"
+            fill="url(#logo-grad-mid)"
+          />
+          {/* Bottom Layer Plate */}
+          <path
+            d="M2 16L12 21L22 16L20 14.8L12 18.8L4 14.8L2 16Z"
+            fill="url(#logo-grad-bot)"
+          />
           <defs>
-            <linearGradient id="blue-grad-1" x1="2" y1="2" x2="22" y2="12" gradientUnits="userSpaceOnUse">
+            <linearGradient id="logo-grad-top" x1="2" y1="3" x2="22" y2="13" gradientUnits="userSpaceOnUse">
               <stop stopColor="#38bdf8" />
               <stop offset="1" stopColor="#0284c7" />
+            </linearGradient>
+            <linearGradient id="logo-grad-mid" x1="2" y1="11" x2="22" y2="17" gradientUnits="userSpaceOnUse">
+              <stop stopColor="#0284c7" />
+              <stop offset="1" stopColor="#0369a1" />
+            </linearGradient>
+            <linearGradient id="logo-grad-bot" x1="2" y1="15" x2="22" y2="21" gradientUnits="userSpaceOnUse">
+              <stop stopColor="#0369a1" />
+              <stop offset="1" stopColor="#075985" />
             </linearGradient>
           </defs>
         </svg>
@@ -60,9 +73,9 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
       <div>
         <div className="flex items-center gap-1.5 sm:gap-2">
           <span className={`font-extrabold tracking-tight text-white ${textSizes[size]}`}>
-            TrustPay<span className="text-sky-400">HR</span>
+            TrustPay<span className="text-sky-400 font-bold">HR</span>
           </span>
-          <span className="font-bold text-[10px] sm:text-xs px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30 tracking-wide">
+          <span className="font-bold text-[10px] sm:text-xs px-1.5 py-0.5 rounded-md bg-sky-500/10 text-sky-300 border border-sky-500/20 tracking-wide">
             HR & Fiscal
           </span>
         </div>
