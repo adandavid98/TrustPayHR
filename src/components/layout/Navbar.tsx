@@ -12,7 +12,8 @@ import {
   DollarSign,
   TrendingUp,
   FileText,
-  User
+  User,
+  LogOut
 } from 'lucide-react';
 
 interface NavbarProps {
@@ -30,7 +31,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   activeTab,
   setActiveTab,
 }) => {
-  const { currentUser, currentCompany } = useAuth();
+  const { currentUser, currentCompany, logout } = useAuth();
   const { fiscalAlerts } = useData();
 
   const unresolvedAlerts = fiscalAlerts.filter(a => !a.resolved);
@@ -118,7 +119,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           )}
         </button>
 
-        {/* Current User Profile Card */}
+        {/* Current User Profile Card & Logout */}
         <div className="flex items-center gap-2 pl-1.5 border-l border-slate-800">
           <div className="w-7 h-7 rounded-full bg-slate-700 flex items-center justify-center text-slate-200 text-xs font-semibold">
             {currentUser.name.slice(0, 1).toUpperCase()}
@@ -127,6 +128,14 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div className="font-semibold text-slate-200 truncate max-w-[130px]">{currentUser.name}</div>
             <div className="text-[10px] text-brand-400 font-medium">{currentUser.title || currentUser.role}</div>
           </div>
+
+          <button
+            onClick={logout}
+            className="p-1.5 rounded-lg bg-slate-800/80 hover:bg-rose-950/40 text-slate-400 hover:text-rose-300 transition-colors"
+            title="Cerrar Sesión e Ir a la Página Principal"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+          </button>
         </div>
       </div>
     </header>

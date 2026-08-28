@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { DataProvider } from './context/DataContext';
+import { LandingPage } from './components/landing/LandingPage';
 import { PersonaSwitcherBar } from './components/layout/PersonaSwitcherBar';
 import { Navbar } from './components/layout/Navbar';
 import { Sidebar } from './components/layout/Sidebar';
@@ -21,7 +22,7 @@ import { EcfQrScannerModal } from './components/scanner/EcfQrScannerModal';
 import { BackupRestoreModal } from './components/backup/BackupRestoreModal';
 
 const AppContent: React.FC = () => {
-  const { currentUser } = useAuth();
+  const { isAuthenticated, currentUser } = useAuth();
   const [activeTab, setActiveTab] = useState('dashboard');
 
   const [showOcrScanner, setShowOcrScanner] = useState(false);
@@ -35,6 +36,12 @@ const AppContent: React.FC = () => {
     }
   }, [currentUser.role]);
 
+  // If not authenticated, render the public Landing Page with Login and Register modals
+  if (!isAuthenticated) {
+    return <LandingPage />;
+  }
+
+  // Once authenticated, render the full ERP Workspace
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col antialiased selection:bg-brand-500 selection:text-white">
       {/* 1. Top Persona / Role Switcher Bar */}
